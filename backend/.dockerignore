@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+*.iml
+src
+.mvn
+mvnw
+mvnw.cmd
+backend
+target/*
+!target/backend-1.0.0.jar

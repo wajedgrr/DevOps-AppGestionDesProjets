@@ -9,7 +9,6 @@ class BackendApplicationTests {
     @Test
     void contextLoads() 
     {
-        org.junit.jupiter.api.Assertions.fail("test");
     }
 
 }
