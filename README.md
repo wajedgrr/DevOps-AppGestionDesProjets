@@ -227,3 +227,7 @@ pipeline {
 ## 👤 Auteur
 
 **ESPRIT — UP ASI**  
+
+
+## Test CI Jenkins
+Test du déclenchement automatique du pipeline Jenkins - 29/11/2026
