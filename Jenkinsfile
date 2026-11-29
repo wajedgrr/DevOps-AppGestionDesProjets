@@ -1,46 +1,53 @@
-// Pipeline : build Maven -> build image Docker -> push Docker Hub
-// Prérequis Jenkins :
-//   1. sudo usermod -aG docker jenkins && sudo systemctl restart jenkins
-//   2. Credentials > Global > "Username with password"
-//        ID = dockerhub-credentials
-//        Username = ton pseudo Docker Hub, Password = un Access Token Docker Hub
 pipeline {
     agent any
 
+    tools {
+        maven 'Maven3'
+        jdk   'JDK17'
+    }
+
     environment {
-        DOCKERHUB_USER = 'wajedguermessi'                       // <-- à remplacer
+        GIT_URL        = 'https://github.com/wajedgrr/DevOps-AppGestionDesProjets.git'
+        BACK_DIR       = 'backend'
+        EMAIL_TO       = 'wajedguermessi58@gmail.com'
+        DOCKERHUB_USER = 'wajedguermessi'
         IMAGE_NAME     = "${DOCKERHUB_USER}/gestion-projets-backend"
         IMAGE_TAG      = "${BUILD_NUMBER}"
     }
 
-    stages {
+    triggers {
+        githubPush()
+        pollSCM('H/2 * * * *')
+    }
 
+    stages {
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/<ton-compte>/<ton-depot>.git'   // <-- à remplacer
-            }
-        }
-
-        stage('Build Maven (livrable)') {
-            steps {
-                dir('backend') {
-                    sh 'mvn clean package -DskipTests'
-                }
+                git branch: 'main', url: "${GIT_URL}"
             }
         }
 
         stage('Tests unitaires') {
             steps {
-                dir('backend') {
-                    sh 'mvn test || true'
-                }
+                dir("${BACK_DIR}") { sh 'mvn -B clean test' }
+            }
+            post {
+                always { junit allowEmptyResults: true, testResults: "${BACK_DIR}/target/surefire-reports/*.xml" }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                dir("${BACK_DIR}") { sh 'mvn -B package -DskipTests' }
+            }
+            post {
+                success { archiveArtifacts artifacts: "${BACK_DIR}/target/*.jar", allowEmptyArchive: true }
             }
         }
 
         stage('Build image Docker') {
             steps {
-                dir('backend') {
+                dir("${BACK_DIR}") {
                     sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest ."
                 }
             }
@@ -63,9 +70,8 @@ pipeline {
         stage('Déploiement (docker compose)') {
             steps {
                 sh '''
-                    export DOCKERHUB_USER=${DOCKERHUB_USER}
                     docker compose down || true
-                    docker compose up -d
+                    DOCKERHUB_USER=${DOCKERHUB_USER} docker compose up -d
                     docker ps
                 '''
             }
@@ -75,9 +81,15 @@ pipeline {
     post {
         always {
             sh 'docker logout || true'
-            sh "docker rmi ${IMAGE_NAME}:${IMAGE_TAG} || true"   // garde :latest pour compose
+            sh "docker rmi ${IMAGE_NAME}:${IMAGE_TAG} || true"
         }
-        success { echo 'Image construite et poussée sur Docker Hub avec succès' }
-        failure { echo 'Le pipeline a échoué, voir les logs' }
+        failure {
+            emailext(
+                to: "${EMAIL_TO}",
+                subject: "ÉCHEC - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: "Le build a échoué. Détails : ${env.BUILD_URL}console",
+                attachLog: true
+            )
+        }
     }
 }
