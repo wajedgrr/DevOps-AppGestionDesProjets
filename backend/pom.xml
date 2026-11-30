@@ -32,9 +32,9 @@
     </scm>
     <properties>
         <java.version>17</java.version>
-        <sonar.host.url>http://<IP-VM>:9000</sonar.host.url>
-        <sonar.login>votre-token</sonar.login>
+        <sonar.host.url>http://192.168.36.129:9000</sonar.host.url>
         <sonar.projectKey>springboot-app</sonar.projectKey>
+        <sonar.projectName>springboot-app</sonar.projectName>
     </properties>
     <dependencies>
         <dependency>
