@@ -41,7 +41,7 @@ pipeline {
             steps {
                 dir("${BACK_DIR}") {
                     withSonarQubeEnv('SonarQube') {
-                        sh 'mvn -B sonar:sonar'
+                        sh 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar'
                     }
                 }
             }
