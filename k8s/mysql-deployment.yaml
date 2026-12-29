@@ -1,0 +1,84 @@
+# 1 - PersistentVolume : l'espace disque sur le noeud
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mysql-pv
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ""        # pas de volume dynamique : on utilise ce PV
+  hostPath:
+    path: /data/mysql
+---
+# 2 - PersistentVolumeClaim : la demande de stockage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+  namespace: devops
+spec:
+  storageClassName: ""
+  volumeName: mysql-pv
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# 3 - Deployment MySQL
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: devops
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # jamais deux MySQL sur le meme volume
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: root123
+            - name: MYSQL_DATABASE
+              value: springdb
+            # Absents de l'enonce mais necessaires : le backend se connecte
+            # avec spring / spring123, il faut donc creer cet utilisateur.
+            - name: MYSQL_USER
+              value: spring
+            - name: MYSQL_PASSWORD
+              value: spring123
+          ports:
+            - containerPort: 3306
+          volumeMounts:
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: mysql-storage
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+---
+# 4 - Service ClusterIP : accessible uniquement dans le cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-service
+  namespace: devops
+spec:
+  type: ClusterIP
+  selector:
+    app: mysql
+  ports:
+    - port: 3306
+      targetPort: 3306

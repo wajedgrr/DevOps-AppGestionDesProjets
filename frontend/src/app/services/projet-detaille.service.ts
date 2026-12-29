@@ -5,7 +5,7 @@ import { ProjetDetaille } from '../models/projet-detaille.model';
 @Injectable({ providedIn: 'root' })
 export class ProjetDetailleService {
   private http = inject(HttpClient);
-  private api = 'http://localhost:8080/projet-detaille';
+  private api = 'http://192.168.36.129:30081/projet-detaille';
 
   getAll()                    { return this.http.get<ProjetDetaille[]>(`${this.api}/all`); }
   getById(id: number)         { return this.http.get<ProjetDetaille>(`${this.api}/get/${id}`); }

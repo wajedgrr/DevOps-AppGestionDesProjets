@@ -43,6 +43,18 @@ services:
     networks:
       - devops-net
 
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USER:-wajedguermessi}/gestion-projets-frontend:latest
+    container_name: frontend-app
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+    networks:
+      - devops-net
+
   adminer:
     image: adminer
     container_name: adminer-ui
